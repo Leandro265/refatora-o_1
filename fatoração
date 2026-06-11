@@ -1,0 +1,204 @@
+// ======================================
+// ISP - Interfaces segregadas
+// ======================================
+
+interface IGeradorTexto {
+    gerar(prompt: string): string;
+}
+
+interface IGeradorImagem {
+    gerar(prompt: string): string;
+}
+
+interface IGeradorAudio {
+    gerar(prompt: string): string;
+}
+
+interface IGeradorVideo {
+    gerar(prompt: string): string;
+}
+
+// ======================================
+// DIP - Abstração para cobrança
+// ======================================
+
+interface ISistemaCobranca {
+    cobrar(usuarioId: string, valor: number): void;
+}
+
+// Implementação Stripe
+class SistemaCobrancaStripe implements ISistemaCobranca {
+    cobrar(usuarioId: string, valor: number): void {
+        console.log(
+            `Cobrando R$${valor} via Stripe do usuário ${usuarioId}`
+        );
+    }
+}
+
+// Implementação PayPal
+class SistemaCobrancaPayPal implements ISistemaCobranca {
+    cobrar(usuarioId: string, valor: number): void {
+        console.log(
+            `Cobrando R$${valor} via PayPal do usuário ${usuarioId}`
+        );
+    }
+}
+
+// ======================================
+// SRP - Serviço exclusivo de cobrança
+// ======================================
+
+class ServicoCobranca {
+    constructor(private sistemaCobranca: ISistemaCobranca) {}
+
+    cobrar(usuarioId: string, valor: number): void {
+        this.sistemaCobranca.cobrar(usuarioId, valor);
+    }
+}
+
+// ======================================
+// OCP - Estratégias de geração de IA
+// ======================================
+
+interface IGeradorIA {
+    executar(prompt: string): string;
+}
+
+// Modelo de Texto
+class GeradorTextoGPT implements IGeradorIA, IGeradorTexto {
+    executar(prompt: string): string {
+        return this.gerar(prompt);
+    }
+
+    gerar(prompt: string): string {
+        return `[Texto Gerado]: ${prompt}`;
+    }
+}
+
+// Modelo de Imagem
+class GeradorImagemDALLE implements IGeradorIA, IGeradorImagem {
+    executar(prompt: string): string {
+        return this.gerar(prompt);
+    }
+
+    gerar(prompt: string): string {
+        return `[Imagem Gerada]: URL baseada em "${prompt}"`;
+    }
+}
+
+// Modelo de Áudio
+class GeradorAudioWhisper implements IGeradorIA, IGeradorAudio {
+    executar(prompt: string): string {
+        return this.gerar(prompt);
+    }
+
+    gerar(prompt: string): string {
+        return `[Áudio Gerado]: Arquivo criado para "${prompt}"`;
+    }
+}
+
+// Novo recurso: Vídeo
+class GeradorVideoSora implements IGeradorIA, IGeradorVideo {
+    executar(prompt: string): string {
+        return this.gerar(prompt);
+    }
+
+    gerar(prompt: string): string {
+        return `[Vídeo Gerado]: Vídeo criado para "${prompt}"`;
+    }
+}
+
+// ======================================
+// OCP - Registro de estratégias
+// ======================================
+
+class CatalogoIA {
+    private geradores: Map<string, IGeradorIA> = new Map();
+
+    registrar(tipo: string, gerador: IGeradorIA): void {
+        this.geradores.set(tipo, gerador);
+    }
+
+    obter(tipo: string): IGeradorIA {
+        const gerador = this.geradores.get(tipo);
+
+        if (!gerador) {
+            throw new Error(`Tipo ${tipo} não suportado.`);
+        }
+
+        return gerador;
+    }
+}
+
+// ======================================
+// Classe principal simplificada
+// ======================================
+
+class AssistenteOmniIA {
+    constructor(
+        private catalogoIA: CatalogoIA,
+        private servicoCobranca: ServicoCobranca
+    ) {}
+
+    processarRequisicaoUsuario(
+        usuarioId: string,
+        prompt: string,
+        tipo: string
+    ): string {
+        const gerador = this.catalogoIA.obter(tipo);
+
+        const resultado = gerador.executar(prompt);
+
+        this.servicoCobranca.cobrar(usuarioId, 1.50);
+
+        return resultado;
+    }
+}
+
+// ======================================
+// Configuração do sistema
+// ======================================
+
+const catalogo = new CatalogoIA();
+
+catalogo.registrar("TEXTO", new GeradorTextoGPT());
+catalogo.registrar("IMAGEM", new GeradorImagemDALLE());
+catalogo.registrar("AUDIO", new GeradorAudioWhisper());
+
+// Novo tipo adicionado sem alterar
+// nenhuma classe existente
+catalogo.registrar("VIDEO", new GeradorVideoSora());
+
+const cobranca = new ServicoCobranca(
+    new SistemaCobrancaStripe()
+);
+
+const assistente = new AssistenteOmniIA(
+    catalogo,
+    cobranca
+);
+
+// Exemplos de uso
+console.log(
+    assistente.processarRequisicaoUsuario(
+        "user_999",
+        "Explique SOLID",
+        "TEXTO"
+    )
+);
+
+console.log(
+    assistente.processarRequisicaoUsuario(
+        "user_999",
+        "Um robô futurista",
+        "IMAGEM"
+    )
+);
+
+console.log(
+    assistente.processarRequisicaoUsuario(
+        "user_999",
+        "Carro correndo em Marte",
+        "VIDEO"
+    )
+);
